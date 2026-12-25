@@ -80,11 +80,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ isLoading: true });
     try {
       const response = await registerApi(payload);
-      syncPreferencesFromUser(response.user);
       set({
-        user: response.user,
-        accessToken: response.tokens.access,
-        isAuthenticated: true,
+        user: null,
+        accessToken: null,
+        isAuthenticated: false,
         isLoading: false,
         isInitialized: true,
       });

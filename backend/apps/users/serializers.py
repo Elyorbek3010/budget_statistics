@@ -32,9 +32,18 @@ class UserSerializer(serializers.ModelSerializer):
             "preferred_language",
             "preferred_currency",
             "theme",
+            "is_email_verified",
             "date_joined",
         )
         read_only_fields = fields
+
+
+class RegisterResponseSerializer(serializers.Serializer):
+    """OpenAPI schema serializer for registration response (no JWT until verified)."""
+
+    user = UserSerializer()
+    detail = serializers.CharField()
+    email_verification_required = serializers.BooleanField()
 
 
 class AuthTokensSerializer(serializers.Serializer):
@@ -131,7 +140,12 @@ class RegisterSerializer(serializers.ModelSerializer):
         validated_data.pop("password_confirm")
         password = validated_data.pop("password")
         with transaction.atomic():
-            user = User.objects.create_user(password=password, **validated_data)
+            user = User.objects.create_user(
+                password=password,
+                is_email_verified=False,
+                email_verified_at=None,
+                **validated_data,
+            )
             ensure_wallet_for_user(user)
         return user
 
@@ -149,6 +163,12 @@ class LoginSerializer(serializers.Serializer):
         user = User.objects.filter(email__iexact=email).first()
         if user is None or not user.check_password(password) or not user.is_active:
             raise AuthenticationFailed("Invalid email or password.")
+
+        if not user.is_email_verified:
+            raise AuthenticationFailed(
+                "Please verify your email address before signing in.",
+                code="email_not_verified",
+            )
 
         attrs["user"] = user
         return attrs
@@ -225,3 +245,64 @@ def build_tokens_for_user(user: User) -> dict[str, str]:
         "access": str(refresh.access_token),
         "refresh": str(refresh),
     }
+
+
+class TokenOnlySerializer(serializers.Serializer):
+    """Serializer for single-use email action token confirmation."""
+
+    token = serializers.CharField(write_only=True, trim_whitespace=True)
+
+
+class EmailOnlySerializer(serializers.Serializer):
+    """Serializer accepting an email address for verification/reset requests."""
+
+    email = serializers.EmailField()
+
+    def validate_email(self, value: str) -> str:
+        return User.objects.normalize_email(value.strip())
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    """Serializer for completing password recovery using a single-use token."""
+
+    token = serializers.CharField(write_only=True, trim_whitespace=True)
+    new_password = serializers.CharField(
+        write_only=True, style={"input_type": "password"}
+    )
+    new_password_confirm = serializers.CharField(
+        write_only=True, style={"input_type": "password"}
+    )
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if attrs["new_password"] != attrs["new_password_confirm"]:
+            raise serializers.ValidationError(
+                {"new_password_confirm": "New passwords do not match."}
+            )
+        validate_password(attrs["new_password"])
+        return attrs
+
+
+class EmailChangeRequestSerializer(serializers.Serializer):
+    """Serializer for requesting a verified email address change."""
+
+    new_email = serializers.EmailField()
+    password = serializers.CharField(write_only=True, style={"input_type": "password"})
+
+    def validate_password(self, value: str) -> str:
+        user: User = self.context["request"].user
+        if not user.check_password(value):
+            raise serializers.ValidationError("Current password is incorrect.")
+        return value
+
+    def validate_new_email(self, value: str) -> str:
+        user: User = self.context["request"].user
+        normalized = User.objects.normalize_email(value.strip())
+        if normalized.lower() == user.email.lower():
+            raise serializers.ValidationError(
+                "New email address must be different from your current email."
+            )
+        if User.objects.filter(email__iexact=normalized).exists():
+            raise serializers.ValidationError(
+                "A user with this email address already exists."
+            )
+        return normalized

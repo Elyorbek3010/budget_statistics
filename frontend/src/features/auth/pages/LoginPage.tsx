@@ -131,6 +131,16 @@ export function LoginPage() {
         </form>
 
         <p className="auth-footer muted">
+          <Link to="/forgot-password" className="text-link">
+            {t('auth.forgotPasswordLink')}
+          </Link>
+          {' · '}
+          <Link to="/verify-email-pending" className="text-link">
+            {t('auth.resendVerificationLink')}
+          </Link>
+        </p>
+
+        <p className="auth-footer muted">
           {t('auth.noAccount')}{' '}
           <Link to="/register" className="text-link">
             {t('auth.goToRegister')}

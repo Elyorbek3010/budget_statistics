@@ -2,9 +2,11 @@ import axios from 'axios';
 import { apiClient, ensureCsrfToken } from '../../../shared/api/client';
 import type {
   AuthResponse,
+  DetailResponse,
   LoginPayload,
   ProfileUpdatePayload,
   RegisterPayload,
+  RegisterResponse,
   UserProfile,
 } from '../types';
 
@@ -54,11 +56,71 @@ export async function loginApi(payload: LoginPayload): Promise<AuthResponse> {
 
 export async function registerApi(
   payload: RegisterPayload
-): Promise<AuthResponse> {
+): Promise<RegisterResponse> {
   await ensureCsrfToken();
-  const { data } = await apiClient.post<AuthResponse>(
+  const { data } = await apiClient.post<RegisterResponse>(
     '/auth/register/',
     payload
+  );
+  return data;
+}
+
+export async function verifyEmailApi(token: string): Promise<DetailResponse> {
+  const { data } = await apiClient.post<DetailResponse>('/auth/verify-email/', {
+    token,
+  });
+  return data;
+}
+
+export async function resendVerificationApi(
+  email: string
+): Promise<DetailResponse> {
+  const { data } = await apiClient.post<DetailResponse>(
+    '/auth/resend-verification/',
+    { email }
+  );
+  return data;
+}
+
+export async function requestPasswordResetApi(
+  email: string
+): Promise<DetailResponse> {
+  const { data } = await apiClient.post<DetailResponse>(
+    '/auth/password-reset/request/',
+    { email }
+  );
+  return data;
+}
+
+export async function confirmPasswordResetApi(payload: {
+  token: string;
+  new_password: string;
+  new_password_confirm: string;
+}): Promise<DetailResponse> {
+  const { data } = await apiClient.post<DetailResponse>(
+    '/auth/password-reset/confirm/',
+    payload
+  );
+  return data;
+}
+
+export async function requestEmailChangeApi(payload: {
+  new_email: string;
+  password: string;
+}): Promise<DetailResponse> {
+  const { data } = await apiClient.post<DetailResponse>(
+    '/users/change-email/request/',
+    payload
+  );
+  return data;
+}
+
+export async function verifyEmailChangeApi(
+  token: string
+): Promise<DetailResponse> {
+  const { data } = await apiClient.post<DetailResponse>(
+    '/auth/verify-email-change/',
+    { token }
   );
   return data;
 }
