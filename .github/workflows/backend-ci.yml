@@ -33,6 +33,15 @@ jobs:
           --health-interval=10s
           --health-timeout=5s
           --health-retries=5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
 
     defaults:
       run:
@@ -47,6 +56,9 @@ jobs:
       DIRECT_DATABASE_URL: postgresql://ci_user:ci_password@localhost:5432/salaryflow_ci
       DB_CONNECTION_MODE: direct
       DB_SSL_REQUIRE: "False"
+      CELERY_BROKER_URL: redis://localhost:6379/0
+      CELERY_RESULT_BACKEND: redis://localhost:6379/1
+      CELERY_TASK_ALWAYS_EAGER: "True"
 
     steps:
       - name: Checkout repository
@@ -75,3 +87,17 @@ jobs:
 
       - name: Run backend test suite
         run: python manage.py test -v 2
+
+      - name: Verify Redis service health
+        run: |
+          python -c "import os, redis; r = redis.from_url(os.environ['CELERY_BROKER_URL']); assert r.ping() is True; print('Redis ping OK')"
+
+      - name: Run real Redis and Celery worker integration check
+        env:
+          CELERY_TASK_ALWAYS_EAGER: "False"
+        run: |
+          celery -A config worker --loglevel=info --concurrency=1 --logfile=/tmp/celery-ci.log --pidfile=/tmp/celery-ci.pid --detach
+          trap 'if [ -f /tmp/celery-ci.pid ]; then kill $(cat /tmp/celery-ci.pid) || true; fi' EXIT
+          sleep 3
+          python scripts/verify_celery_redis.py
+          cat /tmp/celery-ci.log
