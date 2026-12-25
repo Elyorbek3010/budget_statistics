@@ -1118,3 +1118,68 @@ body {
   height: 100%;
   border-radius: 9999px;
 }
+
+/* Budgets & Savings */
+.budget-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.status-pill.budget-normal,
+.status-pill.goal-active {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.status-pill.budget-warning {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.status-pill.budget-exceeded {
+  background-color: var(--danger-bg);
+  color: var(--danger);
+}
+
+.status-pill.goal-completed {
+  background-color: var(--success-bg);
+  color: var(--success);
+}
+
+.status-pill.goal-archived {
+  background-color: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+.budget-warning-note {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.budget-warning-note.warning {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.budget-warning-note.exceeded {
+  background-color: var(--danger-bg);
+  color: var(--danger);
+}
+
+.info-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.8rem 1rem;
+  border-radius: 0.65rem;
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.875rem;
+}

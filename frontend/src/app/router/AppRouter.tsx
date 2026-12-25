@@ -5,6 +5,9 @@ import { WalletPage } from '../../features/wallet/pages/WalletPage';
 import { TransactionsPage } from '../../features/transactions/pages/TransactionsPage';
 import { CategoriesPage } from '../../features/categories/pages/CategoriesPage';
 import { AnalyticsPage } from '../../features/analytics/pages/AnalyticsPage';
+import { BudgetPage } from '../../features/budgets/pages/BudgetPage';
+import { SavingsGoalsPage } from '../../features/savings/pages/SavingsGoalsPage';
+import { SavingsGoalDetailPage } from '../../features/savings/pages/SavingsGoalDetailPage';
 import { SettingsPage } from '../../features/settings/pages/SettingsPage';
 import { LoginPage } from '../../features/auth/pages/LoginPage';
 import { RegisterPage } from '../../features/auth/pages/RegisterPage';
@@ -21,6 +24,12 @@ export function AppRouter() {
             <Route path="/transactions" element={<TransactionsPage />} />
             <Route path="/categories" element={<CategoriesPage />} />
             <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route path="/budgets" element={<BudgetPage />} />
+            <Route path="/savings-goals" element={<SavingsGoalsPage />} />
+            <Route
+              path="/savings-goals/:goalId"
+              element={<SavingsGoalDetailPage />}
+            />
             <Route path="/settings" element={<SettingsPage />} />
           </Route>
 
