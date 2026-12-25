@@ -2,9 +2,11 @@
 
 from typing import Any
 from django.contrib.auth.password_validation import validate_password
+from django.db import transaction
 from rest_framework import serializers
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.tokens import RefreshToken
+from apps.wallets.services import ensure_wallet_for_user
 from .models import User
 
 PRIVILEGED_REGISTRATION_FIELDS = {"is_staff", "is_superuser", "is_active"}
@@ -128,7 +130,10 @@ class RegisterSerializer(serializers.ModelSerializer):
     def create(self, validated_data: dict[str, Any]) -> User:
         validated_data.pop("password_confirm")
         password = validated_data.pop("password")
-        return User.objects.create_user(password=password, **validated_data)
+        with transaction.atomic():
+            user = User.objects.create_user(password=password, **validated_data)
+            ensure_wallet_for_user(user)
+        return user
 
 
 class LoginSerializer(serializers.Serializer):
