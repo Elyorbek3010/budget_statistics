@@ -436,6 +436,7 @@ class VerifyEmailView(APIView):
     """Verify a user's email address using a single-use hashed token."""
 
     permission_classes = [AllowAny]
+    throttle_classes = [PasswordResetConfirmRateThrottle]
 
     @extend_schema(
         tags=["Auth"],
@@ -654,6 +655,7 @@ class VerifyEmailChangeView(APIView):
     """Apply a pending email change after verifying ownership of the new address."""
 
     permission_classes = [AllowAny]
+    throttle_classes = [PasswordResetConfirmRateThrottle]
 
     @extend_schema(
         tags=["Auth"],
