@@ -9,6 +9,7 @@
     "wallet": "Мой кошелёк",
     "transactions": "Транзакции",
     "categories": "Категории",
+    "analytics": "Аналитика",
     "settings": "Настройки",
     "login": "Войти",
     "register": "Регистрация",
@@ -170,6 +171,39 @@
     "preferredCurrency": "Основная валюта",
     "theme": "Тема",
     "savedSuccess": "Настройки сохранены."
+  },
+  "analytics": {
+    "title": "Финансовая аналитика",
+    "subtitle": "Анализируйте денежный поток, тренды расходов и структуру категорий по каждой валюте.",
+    "period": "Период",
+    "interval": "Интервал",
+    "periods": {
+      "daily": "Сегодня",
+      "weekly": "За 7 дней",
+      "monthly": "Этот месяц",
+      "yearly": "Этот год"
+    },
+    "intervals": {
+      "daily": "По дням",
+      "weekly": "По неделям",
+      "monthly": "По месяцам"
+    },
+    "totalIncome": "Общий доход",
+    "totalExpenses": "Общие расходы",
+    "netCashFlow": "Чистый денежный поток",
+    "savingsRate": "Норма сбережений",
+    "previousPeriod": "Прошлый период",
+    "vsPrevious": "к прошлому",
+    "noPreviousData": "Нет данных за прошлый период",
+    "transactionsCount": "Транзакций: {{count}}",
+    "incomeVsExpenseChart": "Доходы и расходы",
+    "spendingTrendsChart": "Динамика расходов и чистого потока",
+    "expenseBreakdownChart": "Расходы по категориям",
+    "incomeBreakdownTitle": "Доходы по категориям",
+    "emptyChart": "Нет данных за выбранный период.",
+    "emptyExpenses": "За этот период расходы не зафиксированы.",
+    "emptyIncome": "За этот период доходы не зафиксированы.",
+    "loadError": "Не удалось загрузить аналитику."
   },
   "home": {
     "title": "Добро пожаловать, {{name}}",
