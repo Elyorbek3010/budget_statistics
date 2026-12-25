@@ -160,13 +160,20 @@ def create_goal_entry(
                     }
                 )
 
-        return SavingsGoalEntry.objects.create(
+        entry = SavingsGoalEntry.objects.create(
             savings_goal=locked_goal,
             entry_type=entry_type,
             amount=amount,
             entry_date=entry_date,
             description=description.strip(),
         )
+        if entry_type == SavingsGoalEntry.EntryType.CONTRIBUTION:
+            from apps.notifications.services import (
+                evaluate_savings_alerts_for_goal,
+            )
+
+            evaluate_savings_alerts_for_goal(goal=locked_goal)
+        return entry
 
 
 def void_goal_entry(

@@ -22,6 +22,7 @@ import {
 import { usePreferencesStore } from '../../store/usePreferencesStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { updateProfileApi } from '../../features/auth/api/authApi';
+import { NotificationBell } from '../../features/notifications/components/NotificationBell';
 import type { SupportedLanguage, ThemeMode } from '../types/common';
 
 const LANGUAGES: { code: SupportedLanguage; label: string }[] = [
@@ -232,6 +233,7 @@ export function AppLayout() {
           </div>
 
           <div className="header-controls">
+            <NotificationBell />
             {user && (
               <div className="user-pill" title={user.email}>
                 <UserIcon size={15} />

@@ -113,7 +113,7 @@ def create_transaction(
             require_active_category=True,
         )
 
-        return Transaction.objects.create(
+        created_tx = Transaction.objects.create(
             user=user,
             wallet_currency=wallet_currency,
             category=category,
@@ -123,6 +123,12 @@ def create_transaction(
             description=description.strip(),
             transaction_date=transaction_date,
         )
+        from apps.notifications.services import (
+            evaluate_budget_alerts_for_transaction,
+        )
+
+        evaluate_budget_alerts_for_transaction(tx=created_tx)
+        return created_tx
 
 
 def update_transaction(
@@ -211,6 +217,11 @@ def update_transaction(
         locked_tx.transaction_date = target_date
         locked_tx.description = target_desc
         locked_tx.save()
+        from apps.notifications.services import (
+            evaluate_budget_alerts_for_transaction,
+        )
+
+        evaluate_budget_alerts_for_transaction(tx=locked_tx)
         return locked_tx
 
 
