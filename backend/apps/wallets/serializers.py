@@ -13,6 +13,7 @@ class WalletCurrencySerializer(serializers.ModelSerializer):
     """Read-only representation of a currency balance entry."""
 
     current_balance = serializers.SerializerMethodField()
+    opening_balance_editable = serializers.SerializerMethodField()
 
     class Meta:
         model = WalletCurrency
@@ -21,6 +22,7 @@ class WalletCurrencySerializer(serializers.ModelSerializer):
             "currency",
             "opening_balance",
             "current_balance",
+            "opening_balance_editable",
             "is_active",
             "created_at",
             "updated_at",
@@ -33,6 +35,13 @@ class WalletCurrencySerializer(serializers.ModelSerializer):
         if balance is None:
             balance = calculate_currency_balance(obj)
         return f"{Decimal(balance):.4f}"
+
+    @extend_schema_field(OpenApiTypes.BOOL)
+    def get_opening_balance_editable(self, obj: WalletCurrency) -> bool:
+        editable = getattr(obj, "annotated_opening_balance_editable", None)
+        if editable is not None:
+            return bool(editable)
+        return not obj.transactions.exists()
 
 
 class WalletSerializer(serializers.ModelSerializer):
