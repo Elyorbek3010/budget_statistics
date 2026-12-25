@@ -30,6 +30,8 @@ class RecurringRuleListCreateView(generics.ListCreateAPIView):
     serializer_class = RecurringRuleSerializer
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return RecurringRule.objects.none()
         queryset = (
             RecurringRule.objects.filter(user=self.request.user)
             .select_related("wallet_currency", "category")
@@ -188,6 +190,8 @@ class RecurringExecutionListView(generics.ListAPIView):
     serializer_class = RecurringExecutionSerializer
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return RecurringExecution.objects.none()
         rule = get_object_or_404(
             RecurringRule,
             id=self.kwargs["rule_id"],

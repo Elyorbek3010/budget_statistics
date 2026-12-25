@@ -41,6 +41,8 @@ class TransactionListCreateView(generics.ListCreateAPIView):
     ordering = ["-transaction_date", "-created_at"]
 
     def get_queryset(self) -> QuerySet[Transaction]:
+        if getattr(self, "swagger_fake_view", False):
+            return Transaction.objects.none()
         return Transaction.objects.select_related(
             "wallet_currency",
             "category",
