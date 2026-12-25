@@ -64,23 +64,38 @@ def update_wallet_currency(
 ) -> WalletCurrency:
     """Update opening balance or active status on a wallet currency entry.
 
-    Note: Future transaction-ledger tasks will guard opening_balance changes
-    once financial transactions have been recorded for this currency.
+    Once any transaction (active or voided) exists for this WalletCurrency,
+    opening_balance becomes immutable.
     """
-    update_fields: list[str] = ["updated_at"]
-
-    if opening_balance is not None:
-        if opening_balance < Decimal("0.0000"):
-            raise ValidationError(
-                {"opening_balance": "Opening balance must be non-negative."}
-            )
-        wallet_currency.opening_balance = opening_balance
-        update_fields.append("opening_balance")
-
-    if is_active is not None:
-        wallet_currency.is_active = is_active
-        update_fields.append("is_active")
-
     with transaction.atomic():
-        wallet_currency.save(update_fields=update_fields)
-    return wallet_currency
+        locked_wc = WalletCurrency.objects.select_for_update().get(
+            id=wallet_currency.id
+        )
+        update_fields: list[str] = ["updated_at"]
+
+        if opening_balance is not None:
+            if opening_balance < Decimal("0.0000"):
+                raise ValidationError(
+                    {"opening_balance": "Opening balance must be non-negative."}
+                )
+            if (
+                opening_balance != locked_wc.opening_balance
+                and locked_wc.transactions.exists()
+            ):
+                raise ValidationError(
+                    {
+                        "opening_balance": (
+                            "Opening balance cannot be changed after transactions "
+                            "have been recorded for this currency."
+                        )
+                    }
+                )
+            locked_wc.opening_balance = opening_balance
+            update_fields.append("opening_balance")
+
+        if is_active is not None:
+            locked_wc.is_active = is_active
+            update_fields.append("is_active")
+
+        locked_wc.save(update_fields=update_fields)
+        return locked_wc
