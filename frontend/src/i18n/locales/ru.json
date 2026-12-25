@@ -376,5 +376,57 @@
       "5": "Суббота",
       "6": "Воскресенье"
     }
+  },
+  "notifications": {
+    "title": "Уведомления",
+    "subtitle": "Финансовые оповещения, предупреждения о бюджете, регулярные операции и цели.",
+    "bellLabel": "Открыть уведомления",
+    "viewAll": "Смотреть все уведомления",
+    "markRead": "Отметить прочитанным",
+    "markAllRead": "Прочитать все",
+    "dismiss": "Скрыть",
+    "read": "Прочитано",
+    "unread": "Не прочитано",
+    "emptyState": "Новых уведомлений пока нет.",
+    "loadError": "Не удалось загрузить уведомления.",
+    "filters": {
+      "all": "Все",
+      "unread": "Непрочитанные",
+      "read": "Прочитанные"
+    },
+    "events": {
+      "budgetWarning": {
+        "title": "Предупреждение о бюджете",
+        "message": "Расходы в категории {{category}} достигли {{percentage}}% ({{spent}} / {{budget}})."
+      },
+      "budgetReached": {
+        "title": "Лимит бюджета достигнут",
+        "message": "Вы достигли 100% бюджета в категории {{category}} ({{spent}} / {{budget}})."
+      },
+      "budgetExceeded": {
+        "title": "Бюджет превышен",
+        "message": "Расходы в категории {{category}} превысили бюджет: {{percentage}}% ({{spent}} / {{budget}})."
+      },
+      "recurringIncomeSuccess": {
+        "title": "Регулярный доход записан",
+        "message": "Доход {{category}} на сумму {{amount}} был автоматически записан."
+      },
+      "recurringExpenseSuccess": {
+        "title": "Регулярный расход записан",
+        "message": "Расход {{category}} на сумму {{amount}} был автоматически записан."
+      },
+      "recurringFailure": {
+        "title": "Ошибка регулярного правила",
+        "message": "Не удалось выполнить {{category}} ({{amount}}). Ошибка: {{error}}."
+      },
+      "savingsMilestone": {
+        "title": "Этап накопления достигнут",
+        "message": "Цель «{{goal}}» достигла {{milestone}}% ({{saved}} / {{target}})."
+      },
+      "savingsCompleted": {
+        "title": "Цель накопления выполнена",
+        "message": "Поздравляем! Цель «{{goal}}» достигла {{target}}."
+      }
+    }
   }
 }

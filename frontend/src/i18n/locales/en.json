@@ -376,5 +376,57 @@
       "5": "Saturday",
       "6": "Sunday"
     }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "subtitle": "Financial alerts, budget warnings, recurring updates, and savings milestones.",
+    "bellLabel": "Open notifications",
+    "viewAll": "View all notifications",
+    "markRead": "Mark as read",
+    "markAllRead": "Mark all as read",
+    "dismiss": "Dismiss",
+    "read": "Read",
+    "unread": "Unread",
+    "emptyState": "You're all caught up. No notifications yet.",
+    "loadError": "Failed to load notifications.",
+    "filters": {
+      "all": "All",
+      "unread": "Unread",
+      "read": "Read"
+    },
+    "events": {
+      "budgetWarning": {
+        "title": "Budget warning",
+        "message": "Spending in {{category}} reached {{percentage}}% ({{spent}} / {{budget}})."
+      },
+      "budgetReached": {
+        "title": "Budget limit reached",
+        "message": "You have reached 100% of your {{category}} budget ({{spent}} / {{budget}})."
+      },
+      "budgetExceeded": {
+        "title": "Budget exceeded",
+        "message": "Spending in {{category}} exceeded your budget at {{percentage}}% ({{spent}} / {{budget}})."
+      },
+      "recurringIncomeSuccess": {
+        "title": "Recurring income recorded",
+        "message": "{{category}} income of {{amount}} was automatically recorded."
+      },
+      "recurringExpenseSuccess": {
+        "title": "Recurring expense recorded",
+        "message": "{{category}} expense of {{amount}} was automatically recorded."
+      },
+      "recurringFailure": {
+        "title": "Recurring rule needs attention",
+        "message": "Failed to execute {{category}} ({{amount}}). Error: {{error}}."
+      },
+      "savingsMilestone": {
+        "title": "Savings milestone reached",
+        "message": "{{goal}} reached {{milestone}}% ({{saved}} / {{target}})."
+      },
+      "savingsCompleted": {
+        "title": "Savings goal completed",
+        "message": "Congratulations! {{goal}} reached {{target}}."
+      }
+    }
   }
 }

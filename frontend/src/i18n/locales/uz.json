@@ -376,5 +376,57 @@
       "5": "Shanba",
       "6": "Yakshanba"
     }
+  },
+  "notifications": {
+    "title": "Bildirishnomalar",
+    "subtitle": "Moliyaviy ogohlantirishlar, byudjet holati, takroriy tranzaksiyalar va jamg'arma bosqichlari.",
+    "bellLabel": "Bildirishnomalarni ochish",
+    "viewAll": "Barcha bildirishnomalarni ko'rish",
+    "markRead": "O'qilgan deb belgilash",
+    "markAllRead": "Barchasini o'qilgan qilish",
+    "dismiss": "Yashirish",
+    "read": "O'qilgan",
+    "unread": "O'qilmagan",
+    "emptyState": "Hozircha bildirishnomalar yo'q.",
+    "loadError": "Bildirishnomalarni yuklab bo'lmadi.",
+    "filters": {
+      "all": "Barchasi",
+      "unread": "O'qilmagan",
+      "read": "O'qilgan"
+    },
+    "events": {
+      "budgetWarning": {
+        "title": "Byudjet ogohlantirishi",
+        "message": "{{category}} bo'yicha xarajat {{percentage}}% ga yetdi ({{spent}} / {{budget}})."
+      },
+      "budgetReached": {
+        "title": "Byudjet chegarasiga yetildi",
+        "message": "{{category}} byudjetining 100% qismi ishlatildi ({{spent}} / {{budget}})."
+      },
+      "budgetExceeded": {
+        "title": "Byudjetdan oshib ketdi",
+        "message": "{{category}} bo'yicha xarajat byudjetdan oshdi: {{percentage}}% ({{spent}} / {{budget}})."
+      },
+      "recurringIncomeSuccess": {
+        "title": "Takroriy daromad yozildi",
+        "message": "{{category}} bo'yicha {{amount}} daromad avtomatik qo'shildi."
+      },
+      "recurringExpenseSuccess": {
+        "title": "Takroriy xarajat yozildi",
+        "message": "{{category}} bo'yicha {{amount}} xarajat avtomatik qo'shildi."
+      },
+      "recurringFailure": {
+        "title": "Takroriy qoidada xatolik",
+        "message": "{{category}} ({{amount}}) bajarilmadi. Xatolik: {{error}}."
+      },
+      "savingsMilestone": {
+        "title": "Jamg'arma bosqichiga yetildi",
+        "message": "{{goal}} maqsadi {{milestone}}% ga yetdi ({{saved}} / {{target}})."
+      },
+      "savingsCompleted": {
+        "title": "Jamg'arma maqsadi bajarildi",
+        "message": "Tabriklaymiz! {{goal}} maqsadi {{target}} ga yetdi."
+      }
+    }
   }
 }

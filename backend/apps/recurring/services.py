@@ -551,6 +551,20 @@ def execute_recurring_occurrence(
             "updated_at",
         ]
     )
+    if execution is not None:
+        from apps.notifications.services import create_recurring_notification
+
+        is_success = (
+            execution.status == RecurringExecution.ExecutionStatus.SUCCESS
+        )
+        # Do not spam users on transient retryable errors (EXECUTION_FAILED).
+        notify_failure = execution.error_code != "EXECUTION_FAILED"
+        create_recurring_notification(
+            rule=locked_rule,
+            execution=execution,
+            is_success=is_success,
+            notify_failure=notify_failure,
+        )
     return execution
 
 
