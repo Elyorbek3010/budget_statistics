@@ -9,6 +9,7 @@
     "wallet": "My Wallet",
     "transactions": "Transactions",
     "categories": "Categories",
+    "analytics": "Analytics",
     "settings": "Settings",
     "login": "Sign In",
     "register": "Create Account",
@@ -170,6 +171,39 @@
     "preferredCurrency": "Default Currency",
     "theme": "Theme",
     "savedSuccess": "Settings saved."
+  },
+  "analytics": {
+    "title": "Financial Analytics",
+    "subtitle": "Analyze currency-isolated cash flow, spending trends, and category distributions.",
+    "period": "Period",
+    "interval": "Trend Interval",
+    "periods": {
+      "daily": "Today",
+      "weekly": "Last 7 days",
+      "monthly": "This month",
+      "yearly": "This year"
+    },
+    "intervals": {
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "monthly": "Monthly"
+    },
+    "totalIncome": "Total Income",
+    "totalExpenses": "Total Expenses",
+    "netCashFlow": "Net Cash Flow",
+    "savingsRate": "Savings Rate",
+    "previousPeriod": "Previous period",
+    "vsPrevious": "vs previous",
+    "noPreviousData": "No previous baseline",
+    "transactionsCount": "{{count}} transactions",
+    "incomeVsExpenseChart": "Income vs. Expenses",
+    "spendingTrendsChart": "Spending & Net Cash Flow Trends",
+    "expenseBreakdownChart": "Expense Category Breakdown",
+    "incomeBreakdownTitle": "Income Category Breakdown",
+    "emptyChart": "No trend data for the selected period.",
+    "emptyExpenses": "No expenses recorded in this period.",
+    "emptyIncome": "No income recorded in this period.",
+    "loadError": "Unable to load analytics data."
   },
   "home": {
     "title": "Welcome back, {{name}}",

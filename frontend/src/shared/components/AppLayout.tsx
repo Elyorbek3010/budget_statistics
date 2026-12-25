@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
 import {
   ArrowLeftRight,
+  BarChart3,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -78,6 +79,12 @@ export function AppLayout() {
       end: false,
     },
     { to: '/categories', label: t('nav.categories'), icon: Tags, end: false },
+    {
+      to: '/analytics',
+      label: t('nav.analytics'),
+      icon: BarChart3,
+      end: false,
+    },
     { to: '/settings', label: t('nav.settings'), icon: Settings, end: false },
   ];
 
