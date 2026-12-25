@@ -13,6 +13,11 @@ import { NotificationPage } from '../../features/notifications/pages/Notificatio
 import { SettingsPage } from '../../features/settings/pages/SettingsPage';
 import { LoginPage } from '../../features/auth/pages/LoginPage';
 import { RegisterPage } from '../../features/auth/pages/RegisterPage';
+import { VerifyEmailPendingPage } from '../../features/auth/pages/VerifyEmailPendingPage';
+import { VerifyEmailPage } from '../../features/auth/pages/VerifyEmailPage';
+import { ForgotPasswordPage } from '../../features/auth/pages/ForgotPasswordPage';
+import { ResetPasswordPage } from '../../features/auth/pages/ResetPasswordPage';
+import { VerifyEmailChangePage } from '../../features/auth/pages/VerifyEmailChangePage';
 import { GuestRoute, ProtectedRoute } from './RouteGuards';
 
 export function AppRouter() {
@@ -40,7 +45,19 @@ export function AppRouter() {
           <Route element={<GuestRoute />}>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route
+              path="/verify-email-pending"
+              element={<VerifyEmailPendingPage />}
+            />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
           </Route>
+
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route
+            path="/verify-email-change"
+            element={<VerifyEmailChangePage />}
+          />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

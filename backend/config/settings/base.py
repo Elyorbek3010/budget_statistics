@@ -179,6 +179,16 @@ REST_FRAMEWORK = {
         "auth_register": os.getenv("THROTTLE_AUTH_REGISTER", "10/hour"),
         "auth_login": os.getenv("THROTTLE_AUTH_LOGIN", "10/minute"),
         "auth_refresh": os.getenv("THROTTLE_AUTH_REFRESH", "30/minute"),
+        "auth_resend_verification": os.getenv(
+            "THROTTLE_AUTH_RESEND_VERIFICATION", "5/hour"
+        ),
+        "auth_password_reset_request": os.getenv(
+            "THROTTLE_AUTH_PASSWORD_RESET_REQUEST", "5/hour"
+        ),
+        "auth_password_reset_confirm": os.getenv(
+            "THROTTLE_AUTH_PASSWORD_RESET_CONFIRM", "10/hour"
+        ),
+        "auth_email_change": os.getenv("THROTTLE_AUTH_EMAIL_CHANGE", "5/hour"),
     },
     "DEFAULT_FILTER_BACKENDS": (
         "django_filters.rest_framework.DjangoFilterBackend",
@@ -254,3 +264,19 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 60.0,
     },
 }
+
+# Transactional Email (Resend)
+RESEND_API_KEY = os.getenv("RESEND_API_KEY", "")
+DEFAULT_FROM_EMAIL = os.getenv(
+    "DEFAULT_FROM_EMAIL", "SALARYFLOW <no-reply@example.com>"
+)
+FRONTEND_BASE_URL = os.getenv(
+    "FRONTEND_BASE_URL", "http://localhost:5173"
+).rstrip("/")
+EMAIL_VERIFICATION_TOKEN_HOURS = int(
+    os.getenv("EMAIL_VERIFICATION_TOKEN_HOURS", "24")
+)
+PASSWORD_RESET_TOKEN_HOURS = int(
+    os.getenv("PASSWORD_RESET_TOKEN_HOURS", "1")
+)
+EMAIL_CHANGE_TOKEN_HOURS = int(os.getenv("EMAIL_CHANGE_TOKEN_HOURS", "24"))

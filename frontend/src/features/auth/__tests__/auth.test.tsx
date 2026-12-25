@@ -165,16 +165,16 @@ describe('Frontend Authentication Integration', () => {
     await user.click(screen.getByRole('button', { name: /create account/i }));
 
     await waitFor(() => {
-      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+      expect(postSpy).toHaveBeenCalledWith(
+        '/auth/register/',
+        expect.objectContaining({
+          email: 'ali@example.com',
+          first_name: 'Ali',
+          last_name: 'Valiyev',
+        })
+      );
     });
-    expect(postSpy).toHaveBeenCalledWith(
-      '/auth/register/',
-      expect.objectContaining({
-        email: 'ali@example.com',
-        first_name: 'Ali',
-        last_name: 'Valiyev',
-      })
-    );
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
   });
 
   it('logs out, clears auth state, and redirects to login', async () => {

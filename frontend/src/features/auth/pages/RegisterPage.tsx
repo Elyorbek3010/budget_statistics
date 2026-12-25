@@ -57,7 +57,10 @@ export function RegisterPage() {
         preferred_currency: currency,
         theme,
       });
-      navigate('/', { replace: true });
+      navigate(
+        `/verify-email-pending?email=${encodeURIComponent(email.trim())}`,
+        { replace: true }
+      );
     } catch (error) {
       const parsed = parseApiError(error, t('auth.errors.registerFailed'));
       setServerError(parsed.message);
