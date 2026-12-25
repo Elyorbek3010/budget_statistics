@@ -1,0 +1,65 @@
+{
+  "app": {
+    "name": "SALARYFLOW",
+    "tagline": "Платформа личных финансов и аналитики доходов"
+  },
+  "nav": {
+    "home": "Обзор",
+    "login": "Войти",
+    "register": "Регистрация",
+    "logout": "Выйти"
+  },
+  "theme": {
+    "light": "Светлая",
+    "dark": "Тёмная",
+    "toggle": "Переключить тему"
+  },
+  "language": {
+    "label": "Язык"
+  },
+  "home": {
+    "title": "Добро пожаловать, {{name}}",
+    "subtitle": "Ваш аккаунт авторизован, а настройки синхронизированы.",
+    "status": "Активная сессия",
+    "profileSummary": "Данные аккаунта",
+    "email": "Эл. почта",
+    "currency": "Валюта",
+    "language": "Язык",
+    "theme": "Тема",
+    "nextPhase": "Модули финансовой панели будут добавлены на следующем этапе."
+  },
+  "auth": {
+    "loadingSession": "Проверка сессии...",
+    "loginTitle": "Вход в SALARYFLOW",
+    "loginSubtitle": "Введите данные для входа в рабочее пространство личных финансов.",
+    "registerTitle": "Создать аккаунт SALARYFLOW",
+    "registerSubtitle": "Начните отслеживать доходы, расходы и финансовые цели.",
+    "firstName": "Имя",
+    "lastName": "Фамилия",
+    "email": "Электронная почта",
+    "password": "Пароль",
+    "confirmPassword": "Подтвердите пароль",
+    "showPassword": "Показать пароль",
+    "hidePassword": "Скрыть пароль",
+    "signInButton": "Войти",
+    "signingIn": "Вход...",
+    "createAccountButton": "Создать аккаунт",
+    "creatingAccount": "Создание аккаунта...",
+    "noAccount": "Нет аккаунта?",
+    "haveAccount": "Уже есть аккаунт?",
+    "goToRegister": "Зарегистрироваться",
+    "goToLogin": "Войти",
+    "errors": {
+      "emailRequired": "Введите адрес электронной почты.",
+      "emailInvalid": "Введите корректный адрес электронной почты.",
+      "passwordRequired": "Введите пароль.",
+      "passwordMinLength": "Пароль должен содержать не менее 8 символов.",
+      "confirmPasswordRequired": "Подтвердите пароль.",
+      "passwordMismatch": "Пароли не совпадают.",
+      "firstNameRequired": "Введите имя.",
+      "lastNameRequired": "Введите фамилию.",
+      "loginFailed": "Не удалось войти. Проверьте введённые данные.",
+      "registerFailed": "Не удалось создать аккаунт. Проверьте форму."
+    }
+  }
+}

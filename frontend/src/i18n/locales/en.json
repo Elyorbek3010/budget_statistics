@@ -1,0 +1,65 @@
+{
+  "app": {
+    "name": "SALARYFLOW",
+    "tagline": "Personal finance and salary analytics platform"
+  },
+  "nav": {
+    "home": "Overview",
+    "login": "Sign In",
+    "register": "Create Account",
+    "logout": "Sign Out"
+  },
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "toggle": "Toggle theme"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "home": {
+    "title": "Welcome back, {{name}}",
+    "subtitle": "Your account is authenticated and your preferences are synchronized.",
+    "status": "Authenticated Session",
+    "profileSummary": "Account Details",
+    "email": "Email",
+    "currency": "Currency",
+    "language": "Language",
+    "theme": "Theme",
+    "nextPhase": "Financial dashboard modules will be added in the upcoming phase."
+  },
+  "auth": {
+    "loadingSession": "Checking your session...",
+    "loginTitle": "Sign in to SALARYFLOW",
+    "loginSubtitle": "Enter your credentials to access your personal finance workspace.",
+    "registerTitle": "Create your SALARYFLOW account",
+    "registerSubtitle": "Start tracking your salary, expenses, and financial goals.",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email address",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "signInButton": "Sign In",
+    "signingIn": "Signing in...",
+    "createAccountButton": "Create Account",
+    "creatingAccount": "Creating account...",
+    "noAccount": "Don't have an account?",
+    "haveAccount": "Already have an account?",
+    "goToRegister": "Create one",
+    "goToLogin": "Sign in",
+    "errors": {
+      "emailRequired": "Email address is required.",
+      "emailInvalid": "Please enter a valid email address.",
+      "passwordRequired": "Password is required.",
+      "passwordMinLength": "Password must be at least 8 characters.",
+      "confirmPasswordRequired": "Please confirm your password.",
+      "passwordMismatch": "Passwords do not match.",
+      "firstNameRequired": "First name is required.",
+      "lastNameRequired": "Last name is required.",
+      "loginFailed": "Unable to sign in. Please check your credentials.",
+      "registerFailed": "Unable to create account. Please review the form."
+    }
+  }
+}

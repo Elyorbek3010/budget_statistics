@@ -1,0 +1,65 @@
+{
+  "app": {
+    "name": "SALARYFLOW",
+    "tagline": "Shaxsiy moliya va maosh tahlili platformasi"
+  },
+  "nav": {
+    "home": "Umumiy ko'rinish",
+    "login": "Kirish",
+    "register": "Ro'yxatdan o'tish",
+    "logout": "Chiqish"
+  },
+  "theme": {
+    "light": "Yorug'",
+    "dark": "Qorong'i",
+    "toggle": "Mavzuni almashtirish"
+  },
+  "language": {
+    "label": "Til"
+  },
+  "home": {
+    "title": "Xush kelibsiz, {{name}}",
+    "subtitle": "Hisobingiz tasdiqlandi va sozlamalaringiz sinxronlashtirildi.",
+    "status": "Faol sessiya",
+    "profileSummary": "Hisob ma'lumotlari",
+    "email": "Elektron pochta",
+    "currency": "Valyuta",
+    "language": "Til",
+    "theme": "Mavzu",
+    "nextPhase": "Moliyaviy boshqaruv paneli keyingi bosqichda qo'shiladi."
+  },
+  "auth": {
+    "loadingSession": "Sessiya tekshirilmoqda...",
+    "loginTitle": "SALARYFLOW tizimiga kirish",
+    "loginSubtitle": "Shaxsiy moliya kabinetingizga kirish uchun ma'lumotlaringizni kiriting.",
+    "registerTitle": "SALARYFLOW hisobini yaratish",
+    "registerSubtitle": "Maosh, xarajatlar va moliyaviy maqsadlaringizni kuzatishni boshlang.",
+    "firstName": "Ism",
+    "lastName": "Familiya",
+    "email": "Elektron pochta",
+    "password": "Parol",
+    "confirmPassword": "Parolni tasdiqlang",
+    "showPassword": "Parolni ko'rsatish",
+    "hidePassword": "Parolni yashirish",
+    "signInButton": "Kirish",
+    "signingIn": "Kirilmoqda...",
+    "createAccountButton": "Hisob yaratish",
+    "creatingAccount": "Hisob yaratilmoqda...",
+    "noAccount": "Hisobingiz yo'qmi?",
+    "haveAccount": "Hisobingiz bormi?",
+    "goToRegister": "Ro'yxatdan o'tish",
+    "goToLogin": "Kirish",
+    "errors": {
+      "emailRequired": "Elektron pochta manzilini kiriting.",
+      "emailInvalid": "To'g'ri elektron pochta manzilini kiriting.",
+      "passwordRequired": "Parolni kiriting.",
+      "passwordMinLength": "Parol kamida 8 ta belgidan iborat bo'lishi kerak.",
+      "confirmPasswordRequired": "Parolni tasdiqlang.",
+      "passwordMismatch": "Parollar mos kelmadi.",
+      "firstNameRequired": "Ismingizni kiriting.",
+      "lastNameRequired": "Familiyangizni kiriting.",
+      "loginFailed": "Kirish amalga oshmadi. Ma'lumotlarni tekshiring.",
+      "registerFailed": "Hisob yaratilmadi. Maydonlarni tekshiring."
+    }
+  }
+}
