@@ -11,6 +11,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from apps.transactions.services import get_wallet_currencies_with_balances
 from .models import WalletCurrency
 from .permissions import IsWalletCurrencyOwner
 from .serializers import (
@@ -64,7 +65,10 @@ class MainWalletView(APIView):
     )
     def get(self, request: Request) -> Response:
         wallet = ensure_wallet_for_user(request.user)
-        return Response(WalletSerializer(wallet).data, status=status.HTTP_200_OK)
+        currencies = get_wallet_currencies_with_balances(wallet)
+        data = WalletSerializer(wallet).data
+        data["currencies"] = WalletCurrencySerializer(currencies, many=True).data
+        return Response(data, status=status.HTTP_200_OK)
 
     @extend_schema(
         tags=["Wallet"],
@@ -85,7 +89,10 @@ class MainWalletView(APIView):
         )
         serializer.is_valid(raise_exception=True)
         serializer.save()
-        return Response(WalletSerializer(wallet).data, status=status.HTTP_200_OK)
+        currencies = get_wallet_currencies_with_balances(wallet)
+        data = WalletSerializer(wallet).data
+        data["currencies"] = WalletCurrencySerializer(currencies, many=True).data
+        return Response(data, status=status.HTTP_200_OK)
 
 
 class WalletCurrencyCreateView(APIView):

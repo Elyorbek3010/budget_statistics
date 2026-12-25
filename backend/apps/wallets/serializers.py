@@ -2,12 +2,17 @@
 
 from decimal import Decimal
 from typing import Any
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
+from apps.transactions.services import calculate_currency_balance
 from .models import Wallet, WalletCurrency
 
 
 class WalletCurrencySerializer(serializers.ModelSerializer):
     """Read-only representation of a currency balance entry."""
+
+    current_balance = serializers.SerializerMethodField()
 
     class Meta:
         model = WalletCurrency
@@ -15,11 +20,19 @@ class WalletCurrencySerializer(serializers.ModelSerializer):
             "id",
             "currency",
             "opening_balance",
+            "current_balance",
             "is_active",
             "created_at",
             "updated_at",
         )
         read_only_fields = fields
+
+    @extend_schema_field(OpenApiTypes.DECIMAL)
+    def get_current_balance(self, obj: WalletCurrency) -> str:
+        balance = getattr(obj, "annotated_current_balance", None)
+        if balance is None:
+            balance = calculate_currency_balance(obj)
+        return f"{Decimal(balance):.4f}"
 
 
 class WalletSerializer(serializers.ModelSerializer):
