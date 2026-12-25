@@ -358,8 +358,14 @@ class TransactionAPITests(APITestCase):
             item["currency"]: item["current_balance"]
             for item in wallet_res.data["currencies"]
         }
+        editable_map = {
+            item["currency"]: item["opening_balance_editable"]
+            for item in wallet_res.data["currencies"]
+        }
         self.assertEqual(balances["UZS"], "4800000.0000")
         self.assertEqual(balances["USD"], "50.0000")
+        self.assertFalse(editable_map["UZS"])
+        self.assertTrue(editable_map["USD"])
 
         # PATCH opening_balance rejected once transactions exist
         wc_detail_url = reverse(

@@ -1,6 +1,10 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from '../../shared/components/AppLayout';
-import { HomePage } from '../../features/overview/pages/HomePage';
+import { OverviewPage } from '../../features/overview/pages/OverviewPage';
+import { WalletPage } from '../../features/wallet/pages/WalletPage';
+import { TransactionsPage } from '../../features/transactions/pages/TransactionsPage';
+import { CategoriesPage } from '../../features/categories/pages/CategoriesPage';
+import { SettingsPage } from '../../features/settings/pages/SettingsPage';
 import { LoginPage } from '../../features/auth/pages/LoginPage';
 import { RegisterPage } from '../../features/auth/pages/RegisterPage';
 import { GuestRoute, ProtectedRoute } from './RouteGuards';
@@ -11,7 +15,11 @@ export function AppRouter() {
       <Routes>
         <Route element={<AppLayout />}>
           <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<HomePage />} />
+            <Route path="/" element={<OverviewPage />} />
+            <Route path="/wallet" element={<WalletPage />} />
+            <Route path="/transactions" element={<TransactionsPage />} />
+            <Route path="/categories" element={<CategoriesPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
           </Route>
 
           <Route element={<GuestRoute />}>

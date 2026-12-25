@@ -4,7 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 from django.db import transaction as db_transaction
-from django.db.models import DecimalField, F, Q, Sum, Value
+from django.db.models import DecimalField, Exists, F, OuterRef, Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -293,7 +293,10 @@ def get_wallet_currencies_with_balances(wallet: Wallet) -> list[WalletCurrency]:
         .annotate(
             annotated_current_balance=F("opening_balance")
             + F("total_income")
-            - F("total_expense")
+            - F("total_expense"),
+            annotated_opening_balance_editable=~Exists(
+                Transaction.objects.filter(wallet_currency=OuterRef("pk"))
+            ),
         )
         .order_by("currency")
     )
