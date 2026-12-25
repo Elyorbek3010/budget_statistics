@@ -2,6 +2,7 @@
 
 from datetime import date, datetime, time, timezone
 from decimal import Decimal
+from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError
 from django.urls import reverse
@@ -394,6 +395,193 @@ class RecurringRuleDomainAndEngineTests(APITestCase):
         self.assertIn("processed", result)
         self.assertIn("succeeded", result)
         self.assertIn("failed", result)
+
+    def test_monthly_29_30_31_leap_and_non_leap_february(self):
+        # Non-leap 2026: Jan 29 -> Feb 28 -> Mar 29
+        jan_29 = datetime(2026, 1, 29, 9, 0, tzinfo=timezone.utc)
+        feb_non_leap = calculate_next_run(
+            frequency="MONTHLY",
+            interval=1,
+            current_scheduled_at=jan_29,
+            start_time=time(9, 0),
+            timezone_name="UTC",
+            day_of_month=29,
+        )
+        self.assertEqual(feb_non_leap, datetime(2026, 2, 28, 9, 0, tzinfo=timezone.utc))
+
+        # Leap year 2028: Jan 29 -> Feb 29, Jan 30 -> Feb 29, Jan 31 -> Feb 29
+        jan_29_leap = datetime(2028, 1, 29, 9, 0, tzinfo=timezone.utc)
+        self.assertEqual(
+            calculate_next_run(
+                frequency="MONTHLY",
+                interval=1,
+                current_scheduled_at=jan_29_leap,
+                start_time=time(9, 0),
+                timezone_name="UTC",
+                day_of_month=29,
+            ),
+            datetime(2028, 2, 29, 9, 0, tzinfo=timezone.utc),
+        )
+        self.assertEqual(
+            calculate_next_run(
+                frequency="MONTHLY",
+                interval=1,
+                current_scheduled_at=datetime(2028, 1, 30, 9, 0, tzinfo=timezone.utc),
+                start_time=time(9, 0),
+                timezone_name="UTC",
+                day_of_month=30,
+            ),
+            datetime(2028, 2, 29, 9, 0, tzinfo=timezone.utc),
+        )
+        self.assertEqual(
+            calculate_next_run(
+                frequency="MONTHLY",
+                interval=1,
+                current_scheduled_at=datetime(2028, 1, 31, 9, 0, tzinfo=timezone.utc),
+                start_time=time(9, 0),
+                timezone_name="UTC",
+                day_of_month=31,
+            ),
+            datetime(2028, 2, 29, 9, 0, tzinfo=timezone.utc),
+        )
+
+    def test_dst_transition_keeps_local_wall_clock_time(self):
+        # America/New_York springs forward on 2026-03-08 (UTC-5 -> UTC-4)
+        before_dst = compute_first_run_at(
+            frequency="DAILY",
+            interval=1,
+            start_date=date(2026, 3, 7),
+            start_time=time(9, 0),
+            timezone_name="America/New_York",
+        )
+        self.assertEqual(before_dst, datetime(2026, 3, 7, 14, 0, tzinfo=timezone.utc))
+
+        after_dst = calculate_next_run(
+            frequency="DAILY",
+            interval=1,
+            current_scheduled_at=before_dst,
+            start_time=time(9, 0),
+            timezone_name="America/New_York",
+        )
+        self.assertEqual(after_dst, datetime(2026, 3, 8, 13, 0, tzinfo=timezone.utc))
+
+    def test_transient_failure_retry_updates_existing_failed_execution(self):
+        rule = create_recurring_rule(
+            user=self.user,
+            wallet_currency=self.usd_wc,
+            category=self.salary_cat,
+            transaction_type="INCOME",
+            income_classification="FIXED",
+            amount=Decimal("1000.0000"),
+            description="Retryable salary",
+            frequency="MONTHLY",
+            interval=1,
+            weekday=None,
+            day_of_month=1,
+            start_date=date(2026, 4, 1),
+            start_time=time(9, 0),
+            timezone_name="UTC",
+        )
+        scheduled_at = rule.next_run_at
+
+        with patch(
+            "apps.recurring.services.create_transaction",
+            side_effect=RuntimeError("Temporary DB blip"),
+        ):
+            failed_exec = execute_recurring_occurrence(
+                rule.id, now=datetime(2026, 4, 1, 9, 5, tzinfo=timezone.utc)
+            )
+
+        self.assertIsNotNone(failed_exec)
+        self.assertEqual(failed_exec.status, RecurringExecution.ExecutionStatus.FAILED)
+        self.assertEqual(failed_exec.error_code, "EXECUTION_FAILED")
+        self.assertIsNone(failed_exec.transaction)
+        self.assertEqual(Transaction.objects.filter(user=self.user).count(), 0)
+
+        rule.refresh_from_db()
+        # Transient failure keeps next_run_at on the failed occurrence so retry runs it
+        self.assertEqual(rule.next_run_at, scheduled_at)
+        self.assertEqual(rule.last_error_code, "EXECUTION_FAILED")
+
+        # Retry succeeds and updates the existing FAILED row in-place
+        retried_exec = execute_recurring_occurrence(
+            rule.id, now=datetime(2026, 4, 1, 9, 10, tzinfo=timezone.utc)
+        )
+        self.assertIsNotNone(retried_exec)
+        self.assertEqual(retried_exec.id, failed_exec.id)
+        self.assertEqual(retried_exec.status, RecurringExecution.ExecutionStatus.SUCCESS)
+        self.assertEqual(retried_exec.error_code, "")
+        self.assertIsNotNone(retried_exec.transaction)
+        self.assertEqual(
+            RecurringExecution.objects.filter(recurring_rule=rule).count(), 1
+        )
+        self.assertEqual(Transaction.objects.filter(user=self.user).count(), 1)
+        self.assertEqual(
+            calculate_currency_balance(self.usd_wc), Decimal("1000.0000")
+        )
+        rule.refresh_from_db()
+        self.assertEqual(
+            rule.next_run_at, datetime(2026, 5, 1, 9, 0, tzinfo=timezone.utc)
+        )
+        self.assertEqual(rule.last_error_code, "")
+
+    def test_repeated_delivery_does_not_duplicate_transaction(self):
+        rule = create_recurring_rule(
+            user=self.user,
+            wallet_currency=self.usd_wc,
+            category=self.salary_cat,
+            transaction_type="INCOME",
+            income_classification="FIXED",
+            amount=Decimal("500.0000"),
+            description="Idempotent salary",
+            frequency="MONTHLY",
+            interval=1,
+            weekday=None,
+            day_of_month=1,
+            start_date=date(2026, 6, 1),
+            start_time=time(9, 0),
+            timezone_name="UTC",
+        )
+        scheduled_at = rule.next_run_at
+        exec_1 = execute_recurring_occurrence(
+            rule.id, now=datetime(2026, 6, 1, 9, 5, tzinfo=timezone.utc)
+        )
+        # Simulate redelivery when next_run_at was somehow still pointing at scheduled_at
+        RecurringRule.objects.filter(pk=rule.pk).update(next_run_at=scheduled_at)
+        exec_2 = execute_recurring_occurrence(
+            rule.id, now=datetime(2026, 6, 1, 9, 10, tzinfo=timezone.utc)
+        )
+        self.assertEqual(exec_1.id, exec_2.id)
+        self.assertEqual(Transaction.objects.filter(user=self.user).count(), 1)
+        rule.refresh_from_db()
+        self.assertEqual(
+            rule.next_run_at, datetime(2026, 7, 1, 9, 0, tzinfo=timezone.utc)
+        )
+
+    def test_bounded_catchup_limits_occurrences_per_sweep(self):
+        create_recurring_rule(
+            user=self.user,
+            wallet_currency=self.usd_wc,
+            category=self.rent_cat,
+            transaction_type="EXPENSE",
+            income_classification=None,
+            amount=Decimal("10.0000"),
+            description="Daily coffee",
+            frequency="DAILY",
+            interval=1,
+            weekday=None,
+            day_of_month=None,
+            start_date=date(2026, 1, 1),
+            start_time=time(9, 0),
+            timezone_name="UTC",
+        )
+        summary = process_due_recurring_rules(
+            now=datetime(2026, 1, 15, 10, 0, tzinfo=timezone.utc),
+            max_per_rule=3,
+        )
+        self.assertEqual(summary["processed"], 3)
+        self.assertEqual(summary["succeeded"], 3)
+        self.assertEqual(Transaction.objects.filter(user=self.user).count(), 3)
 
 
 class RecurringRuleAPITests(APITestCase):

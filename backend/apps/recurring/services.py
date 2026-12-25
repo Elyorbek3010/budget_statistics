@@ -426,7 +426,10 @@ def execute_recurring_occurrence(
         day_of_month=locked_rule.day_of_month,
     )
 
-    if existing is not None:
+    if (
+        existing is not None
+        and existing.status == RecurringExecution.ExecutionStatus.SUCCESS
+    ):
         if (
             locked_rule.end_date is not None
             and next_run.astimezone(tz).date() > locked_rule.end_date
@@ -438,6 +441,7 @@ def execute_recurring_occurrence(
         return existing
 
     execution: RecurringExecution | None = None
+    should_advance = True
     try:
         with transaction.atomic():
             if not locked_rule.wallet_currency.is_active:
@@ -456,14 +460,29 @@ def execute_recurring_occurrence(
                 description=locked_rule.description,
             )
 
-            execution = RecurringExecution.objects.create(
-                recurring_rule=locked_rule,
-                scheduled_for=scheduled_for,
-                transaction=tx,
-                status=RecurringExecution.ExecutionStatus.SUCCESS,
-                error_code="",
-                executed_at=current_time,
-            )
+            if existing is not None:
+                existing.transaction = tx
+                existing.status = RecurringExecution.ExecutionStatus.SUCCESS
+                existing.error_code = ""
+                existing.executed_at = current_time
+                existing.save(
+                    update_fields=[
+                        "transaction",
+                        "status",
+                        "error_code",
+                        "executed_at",
+                    ]
+                )
+                execution = existing
+            else:
+                execution = RecurringExecution.objects.create(
+                    recurring_rule=locked_rule,
+                    scheduled_for=scheduled_for,
+                    transaction=tx,
+                    status=RecurringExecution.ExecutionStatus.SUCCESS,
+                    error_code="",
+                    executed_at=current_time,
+                )
     except IntegrityError:
         existing_after_race = RecurringExecution.objects.filter(
             recurring_rule=locked_rule,
@@ -480,28 +499,48 @@ def execute_recurring_occurrence(
             executed_at=current_time,
         )
         locked_rule.last_error_code = "DUPLICATE_OR_INTEGRITY_ERROR"
+        should_advance = False
     except Exception as exc:
         error_code = _classify_execution_error(exc)
-        execution = RecurringExecution.objects.create(
-            recurring_rule=locked_rule,
-            scheduled_for=scheduled_for,
-            transaction=None,
-            status=RecurringExecution.ExecutionStatus.FAILED,
-            error_code=error_code,
-            executed_at=current_time,
-        )
+        if existing is not None:
+            existing.transaction = None
+            existing.status = RecurringExecution.ExecutionStatus.FAILED
+            existing.error_code = error_code
+            existing.executed_at = current_time
+            existing.save(
+                update_fields=[
+                    "transaction",
+                    "status",
+                    "error_code",
+                    "executed_at",
+                ]
+            )
+            execution = existing
+        else:
+            execution = RecurringExecution.objects.create(
+                recurring_rule=locked_rule,
+                scheduled_for=scheduled_for,
+                transaction=None,
+                status=RecurringExecution.ExecutionStatus.FAILED,
+                error_code=error_code,
+                executed_at=current_time,
+            )
         locked_rule.last_error_code = error_code
+        # Keep next_run_at unchanged on transient/unexpected failures so retry works safely.
+        if error_code == "EXECUTION_FAILED":
+            should_advance = False
     else:
         locked_rule.last_run_at = scheduled_for
         locked_rule.last_error_code = ""
 
-    if (
-        locked_rule.end_date is not None
-        and next_run.astimezone(tz).date() > locked_rule.end_date
-    ):
-        locked_rule.status = RecurringRule.Status.COMPLETED
-    else:
-        locked_rule.next_run_at = next_run
+    if should_advance:
+        if (
+            locked_rule.end_date is not None
+            and next_run.astimezone(tz).date() > locked_rule.end_date
+        ):
+            locked_rule.status = RecurringRule.Status.COMPLETED
+        else:
+            locked_rule.next_run_at = next_run
 
     locked_rule.save(
         update_fields=[

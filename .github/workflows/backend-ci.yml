@@ -87,3 +87,17 @@ jobs:
 
       - name: Run backend test suite
         run: python manage.py test -v 2
+
+      - name: Verify Redis service health
+        run: |
+          python -c "import os, redis; r = redis.from_url(os.environ['CELERY_BROKER_URL']); assert r.ping() is True; print('Redis ping OK')"
+
+      - name: Run real Redis and Celery worker integration check
+        env:
+          CELERY_TASK_ALWAYS_EAGER: "False"
+        run: |
+          celery -A config worker --loglevel=info --concurrency=1 --logfile=/tmp/celery-ci.log --pidfile=/tmp/celery-ci.pid --detach
+          trap 'if [ -f /tmp/celery-ci.pid ]; then kill $(cat /tmp/celery-ci.pid) || true; fi' EXIT
+          sleep 3
+          python scripts/verify_celery_redis.py
+          cat /tmp/celery-ci.log
