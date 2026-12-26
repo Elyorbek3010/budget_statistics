@@ -1,11 +1,12 @@
-# Declarative Render deployment blueprint for SALARYFLOW (no secrets included).
-# Note: Background workers and managed Redis may require paid Render plans;
-# review pricing in the Render Dashboard before provisioning.
+# Simplified Render deployment blueprint for SALARYFLOW (no secrets included).
+# Architecture: Single free Render Web Service + Vercel Static Hosting + Neon PostgreSQL.
+# No Redis, no Celery, no Cron Jobs, and no background workers required.
 
 services:
   - type: web
     name: salaryflow-api
     runtime: python
+    plan: free
     rootDir: backend
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
     preDeployCommand: DB_CONNECTION_MODE=direct python manage.py migrate --noinput
@@ -22,8 +23,6 @@ services:
         value: pooled
       - key: DB_SSL_REQUIRE
         value: "True"
-      - key: CELERY_TASK_ALWAYS_EAGER
-        value: "False"
       - key: SECURE_HSTS_SECONDS
         value: "300"
       - key: SECURE_HSTS_INCLUDE_SUBDOMAINS
@@ -50,78 +49,9 @@ services:
         sync: false
       - key: CSRF_TRUSTED_ORIGINS
         sync: false
-      - key: CELERY_BROKER_URL
-        sync: false
-      - key: CELERY_RESULT_BACKEND
-        sync: false
       - key: RESEND_API_KEY
         sync: false
       - key: DEFAULT_FROM_EMAIL
         sync: false
       - key: FRONTEND_BASE_URL
-        sync: false
-
-  - type: worker
-    name: salaryflow-celery-worker
-    runtime: python
-    rootDir: backend
-    buildCommand: pip install -r requirements.txt
-    startCommand: celery -A config worker --loglevel=info --concurrency=1
-    envVars:
-      - key: PYTHON_VERSION
-        value: 3.12.7
-      - key: DJANGO_SETTINGS_MODULE
-        value: config.settings.production
-      - key: DEBUG
-        value: "False"
-      - key: DB_CONNECTION_MODE
-        value: pooled
-      - key: DB_SSL_REQUIRE
-        value: "True"
-      - key: CELERY_TASK_ALWAYS_EAGER
-        value: "False"
-      - key: SECRET_KEY
-        sync: false
-      - key: ALLOWED_HOSTS
-        sync: false
-      - key: DATABASE_URL
-        sync: false
-      - key: DIRECT_DATABASE_URL
-        sync: false
-      - key: CELERY_BROKER_URL
-        sync: false
-      - key: CELERY_RESULT_BACKEND
-        sync: false
-
-  - type: worker
-    name: salaryflow-celery-beat
-    runtime: python
-    rootDir: backend
-    buildCommand: pip install -r requirements.txt
-    startCommand: celery -A config beat --loglevel=info
-    numInstances: 1
-    envVars:
-      - key: PYTHON_VERSION
-        value: 3.12.7
-      - key: DJANGO_SETTINGS_MODULE
-        value: config.settings.production
-      - key: DEBUG
-        value: "False"
-      - key: DB_CONNECTION_MODE
-        value: pooled
-      - key: DB_SSL_REQUIRE
-        value: "True"
-      - key: CELERY_TASK_ALWAYS_EAGER
-        value: "False"
-      - key: SECRET_KEY
-        sync: false
-      - key: ALLOWED_HOSTS
-        sync: false
-      - key: DATABASE_URL
-        sync: false
-      - key: DIRECT_DATABASE_URL
-        sync: false
-      - key: CELERY_BROKER_URL
-        sync: false
-      - key: CELERY_RESULT_BACKEND
         sync: false

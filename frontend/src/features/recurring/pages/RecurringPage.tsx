@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
+  CheckCircle2,
   History,
   Pause,
   Pencil,
@@ -26,7 +27,9 @@ import {
 import { useWalletQuery } from '../../wallet/api/walletApi';
 import {
   useCancelRecurringRuleMutation,
+  useConfirmTemplateMutation,
   useCreateRecurringRuleMutation,
+  useMonthlySummaryQuery,
   usePauseRecurringRuleMutation,
   useRecurringExecutionsQuery,
   useRecurringRulesQuery,
@@ -44,6 +47,11 @@ import type {
 function getTodayDateString(): string {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function getCurrentMonthString(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 }
 
 function getDefaultTimezone(): string {
@@ -89,6 +97,13 @@ export function RecurringPage() {
   const [selectedRuleIdForHistory, setSelectedRuleIdForHistory] = useState<
     string | null
   >(null);
+  const [confirmingRuleId, setConfirmingRuleId] = useState<string | null>(null);
+  const [confirmAmount, setConfirmAmount] = useState('');
+  const [confirmDescription, setConfirmDescription] = useState('');
+
+  const languageCurrency = usePreferencesStore((state) => state.currency);
+  const [currentMonth] = useState(getCurrentMonthString);
+  const summaryCurrency = currencyFilter || languageCurrency;
 
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error';
@@ -100,6 +115,10 @@ export function RecurringPage() {
     transaction_type: typeFilter || undefined,
     currency: currencyFilter || undefined,
   });
+  const monthlySummaryQuery = useMonthlySummaryQuery(
+    currentMonth,
+    summaryCurrency
+  );
   const walletQuery = useWalletQuery();
   const categoriesQuery = useCategoriesQuery({
     category_type: transactionType,
@@ -109,6 +128,7 @@ export function RecurringPage() {
 
   const createMutation = useCreateRecurringRuleMutation();
   const updateMutation = useUpdateRecurringRuleMutation();
+  const confirmMutation = useConfirmTemplateMutation();
   const pauseMutation = usePauseRecurringRuleMutation();
   const resumeMutation = useResumeRecurringRuleMutation();
   const cancelMutation = useCancelRecurringRuleMutation();
@@ -245,6 +265,37 @@ export function RecurringPage() {
     }
   };
 
+  const handleOpenConfirm = (rule: RecurringRule) => {
+    setConfirmingRuleId(rule.id);
+    setConfirmAmount(rule.amount);
+    setConfirmDescription(rule.description);
+    setFeedback(null);
+  };
+
+  const handleConfirmTemplate = async (ruleId: string) => {
+    setFeedback(null);
+    if (!isValidPositiveDecimal(confirmAmount)) {
+      setFeedback({ type: 'error', text: t('recurring.validationError') });
+      return;
+    }
+    try {
+      await confirmMutation.mutateAsync({
+        ruleId,
+        payload: {
+          amount: confirmAmount.trim(),
+          description: confirmDescription.trim(),
+        },
+      });
+      setConfirmingRuleId(null);
+      setFeedback({ type: 'success', text: t('recurring.confirmSuccess') });
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        text: parseApiError(error, t('recurring.loadError')).message,
+      });
+    }
+  };
+
   const statusBadgeClass = (status: RecurringStatus): string => {
     if (status === 'ACTIVE') return 'badge badge-income';
     if (status === 'PAUSED') return 'badge badge-warning';
@@ -253,6 +304,7 @@ export function RecurringPage() {
   };
 
   const rules = rulesQuery.data ?? [];
+  const summary = monthlySummaryQuery.data;
 
   return (
     <div className="page-stack">
@@ -262,6 +314,118 @@ export function RecurringPage() {
           <p className="page-subtitle">{t('recurring.subtitle')}</p>
         </div>
       </div>
+
+      <div className="info-banner" role="note">
+        <CheckCircle2 size={16} />
+        <span>{t('recurring.manualNotice')}</span>
+      </div>
+
+      {summary && (
+        <div className="card">
+          <div className="card-header">
+            <h2 className="card-title">
+              {t('recurring.monthlySummaryTitle')} ({summary.month} ·{' '}
+              {summary.currency})
+            </h2>
+          </div>
+          <div className="budget-metrics">
+            <div>
+              <span className="metric-label">
+                {t('recurring.monthlySalaryLabel')}
+              </span>
+              <strong>
+                {formatMoney(summary.monthly_salary, summary.currency, language)}
+              </strong>
+            </div>
+            <div>
+              <span className="metric-label">
+                {t('recurring.plannedExpensesLabel')}
+              </span>
+              <strong>
+                {formatMoney(
+                  summary.planned_expenses,
+                  summary.currency,
+                  language
+                )}
+              </strong>
+            </div>
+            <div>
+              <span className="metric-label">
+                {t('recurring.actualExpensesLabel')}
+              </span>
+              <strong>
+                {formatMoney(
+                  summary.actual_expenses,
+                  summary.currency,
+                  language
+                )}
+              </strong>
+            </div>
+            <div>
+              <span className="metric-label">
+                {t('recurring.remainingPlannedLabel')}
+              </span>
+              <strong>
+                {formatMoney(
+                  summary.remaining_planned_allocation,
+                  summary.currency,
+                  language
+                )}
+              </strong>
+            </div>
+            <div>
+              <span className="metric-label">
+                {t('recurring.savingsAllocationLabel')}
+              </span>
+              <strong>
+                {formatMoney(
+                  summary.savings_allocation,
+                  summary.currency,
+                  language
+                )}
+              </strong>
+            </div>
+            <div>
+              <span className="metric-label">
+                {t('recurring.walletBalanceLabel')}
+              </span>
+              <strong>
+                {formatMoney(
+                  summary.actual_wallet_balance,
+                  summary.currency,
+                  language
+                )}
+              </strong>
+            </div>
+          </div>
+
+          {summary.top_spending_categories.length > 0 && (
+            <div className="execution-history-box">
+              <h3>{t('recurring.topCategoriesTitle')}</h3>
+              <ul className="execution-list">
+                {summary.top_spending_categories.map((cat) => (
+                  <li key={cat.category_id} className="execution-item">
+                    <span>
+                      {getCategoryDisplayName(
+                        {
+                          name: cat.category_name,
+                          system_key: cat.category_system_key,
+                          is_system: Boolean(cat.category_system_key),
+                        },
+                        t
+                      )}
+                    </span>
+                    <strong>
+                      {formatMoney(cat.total_amount, summary.currency, language)}{' '}
+                      ({cat.percentage}%)
+                    </strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
 
       {feedback && (
         <div
@@ -674,7 +838,51 @@ export function RecurringPage() {
                   </div>
                 )}
 
+                {confirmingRuleId === rule.id && (
+                  <div className="inline-edit-row">
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={confirmAmount}
+                      onChange={(e) => setConfirmAmount(e.target.value)}
+                      aria-label={t('recurring.amountLabel')}
+                    />
+                    <input
+                      type="text"
+                      value={confirmDescription}
+                      onChange={(e) => setConfirmDescription(e.target.value)}
+                      aria-label={t('recurring.descriptionLabel')}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => void handleConfirmTemplate(rule.id)}
+                      disabled={confirmMutation.isPending}
+                    >
+                      {t('recurring.useTemplateButton')}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => setConfirmingRuleId(null)}
+                    >
+                      {t('common.cancel')}
+                    </button>
+                  </div>
+                )}
+
                 <div className="budget-actions">
+                  {rule.status !== 'CANCELLED' && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => handleOpenConfirm(rule)}
+                    >
+                      <CheckCircle2 size={14} />
+                      <span>{t('recurring.useTemplateButton')}</span>
+                    </button>
+                  )}
+
                   {(rule.status === 'ACTIVE' || rule.status === 'PAUSED') && (
                     <button
                       type="button"

@@ -603,3 +603,195 @@ def process_due_recurring_rules(
         "succeeded": succeeded,
         "failed": failed,
     }
+
+
+@transaction.atomic
+def confirm_template_transaction(
+    *,
+    rule: RecurringRule,
+    user: Any,
+    amount: Decimal | None = None,
+    description: str | None = None,
+    transaction_date: datetime | None = None,
+):
+    """Manually confirm a saved template and record an actual Transaction."""
+    locked_rule = (
+        RecurringRule.objects.select_for_update()
+        .select_related("wallet_currency", "category")
+        .get(pk=rule.pk, user=user)
+    )
+    if locked_rule.status == RecurringRule.Status.CANCELLED:
+        raise ValidationError(
+            {"status": "Cancelled templates cannot be used to create transactions."}
+        )
+
+    final_amount = amount if amount is not None else locked_rule.amount
+    final_description = (
+        description if description is not None else locked_rule.description
+    )
+    final_date = transaction_date if transaction_date is not None else timezone.now()
+
+    tx = create_transaction(
+        user=user,
+        wallet_currency_id=locked_rule.wallet_currency_id,
+        category=locked_rule.category,
+        transaction_type=locked_rule.transaction_type,
+        amount=final_amount,
+        transaction_date=final_date,
+        income_classification=locked_rule.income_classification,
+        description=final_description,
+    )
+    locked_rule.last_run_at = final_date
+    locked_rule.last_error_code = ""
+    locked_rule.save(update_fields=["last_run_at", "last_error_code", "updated_at"])
+    return tx
+
+
+def get_monthly_financial_summary(
+    *,
+    user: Any,
+    month: str,
+    currency: str,
+) -> dict[str, Any]:
+    """Compute monthly salary, planned vs actual expenses, savings allocation, and top categories."""
+    from datetime import date as dt_date, time as dt_time
+    from decimal import ROUND_HALF_UP
+    from django.db.models import DecimalField, Q, Sum, Value
+    from django.db.models.functions import Coalesce
+    from apps.budgets.models import Budget
+    from apps.budgets.services import parse_month_to_period_start
+    from apps.savings.models import SavingsGoalEntry
+    from apps.transactions.models import Transaction
+    from apps.transactions.services import calculate_currency_balance
+
+    zero_dec = Decimal("0.0000")
+    dec_out = DecimalField(max_digits=20, decimal_places=4)
+    zero_val = Value(zero_dec, output_field=dec_out)
+
+    period_start = parse_month_to_period_start(month)
+    if period_start.month == 12:
+        next_month = dt_date(period_start.year + 1, 1, 1)
+    else:
+        next_month = dt_date(period_start.year, period_start.month + 1, 1)
+
+    start_dt = datetime.combine(period_start, dt_time.min, tzinfo=dt_timezone.utc)
+    end_dt = datetime.combine(next_month, dt_time.min, tzinfo=dt_timezone.utc)
+
+    currency_code = currency.strip().upper()
+    wallet_currency = (
+        WalletCurrency.objects.select_related("wallet")
+        .filter(wallet__user=user, currency=currency_code)
+        .first()
+    )
+
+    if wallet_currency is None:
+        return {
+            "month": period_start.strftime("%Y-%m"),
+            "currency": currency_code,
+            "monthly_salary": zero_dec,
+            "planned_expenses": zero_dec,
+            "actual_expenses": zero_dec,
+            "remaining_planned_allocation": zero_dec,
+            "savings_allocation": zero_dec,
+            "actual_wallet_balance": zero_dec,
+            "top_spending_categories": [],
+        }
+
+    tx_agg = Transaction.objects.filter(
+        user=user,
+        wallet_currency=wallet_currency,
+        is_voided=False,
+        transaction_date__gte=start_dt,
+        transaction_date__lt=end_dt,
+    ).aggregate(
+        income=Coalesce(
+            Sum("amount", filter=Q(transaction_type=Transaction.TransactionType.INCOME)),
+            zero_val,
+        ),
+        expenses=Coalesce(
+            Sum("amount", filter=Q(transaction_type=Transaction.TransactionType.EXPENSE)),
+            zero_val,
+        ),
+    )
+
+    planned_expenses = Budget.objects.filter(
+        user=user,
+        wallet_currency=wallet_currency,
+        period_start=period_start,
+        is_active=True,
+    ).aggregate(total=Coalesce(Sum("amount"), zero_val))["total"]
+
+    savings_agg = SavingsGoalEntry.objects.filter(
+        savings_goal__user=user,
+        savings_goal__wallet_currency=wallet_currency,
+        is_voided=False,
+        entry_date__gte=period_start,
+        entry_date__lt=next_month,
+    ).aggregate(
+        contributions=Coalesce(
+            Sum("amount", filter=Q(entry_type=SavingsGoalEntry.EntryType.CONTRIBUTION)),
+            zero_val,
+        ),
+        withdrawals=Coalesce(
+            Sum("amount", filter=Q(entry_type=SavingsGoalEntry.EntryType.WITHDRAWAL)),
+            zero_val,
+        ),
+    )
+
+    actual_expenses = tx_agg["expenses"]
+    monthly_salary = tx_agg["income"]
+    savings_allocation = savings_agg["contributions"] - savings_agg["withdrawals"]
+    actual_wallet_balance = calculate_currency_balance(wallet_currency)
+
+    category_rows = (
+        Transaction.objects.filter(
+            user=user,
+            wallet_currency=wallet_currency,
+            is_voided=False,
+            transaction_type=Transaction.TransactionType.EXPENSE,
+            transaction_date__gte=start_dt,
+            transaction_date__lt=end_dt,
+        )
+        .values(
+            "category_id",
+            "category__name",
+            "category__system_key",
+            "category__icon",
+            "category__color",
+        )
+        .annotate(total_amount=Coalesce(Sum("amount"), zero_val))
+        .order_by("-total_amount")
+    )
+
+    top_categories = []
+    for row in category_rows:
+        pct = (
+            ((row["total_amount"] / actual_expenses) * Decimal("100")).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+            if actual_expenses > zero_dec
+            else Decimal("0.00")
+        )
+        top_categories.append(
+            {
+                "category_id": row["category_id"],
+                "category_name": row["category__name"],
+                "category_system_key": row["category__system_key"],
+                "category_icon": row["category__icon"],
+                "category_color": row["category__color"],
+                "total_amount": row["total_amount"],
+                "percentage": pct,
+            }
+        )
+
+    return {
+        "month": period_start.strftime("%Y-%m"),
+        "currency": currency_code,
+        "monthly_salary": monthly_salary,
+        "planned_expenses": planned_expenses,
+        "actual_expenses": actual_expenses,
+        "remaining_planned_allocation": planned_expenses - actual_expenses,
+        "savings_allocation": savings_allocation,
+        "actual_wallet_balance": actual_wallet_balance,
+        "top_spending_categories": top_categories,
+    }

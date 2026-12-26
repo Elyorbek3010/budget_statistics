@@ -19,13 +19,14 @@ from .models import RecurringExecution, RecurringRule
 from .recurrence import calculate_next_run, compute_first_run_at
 from .services import (
     cancel_recurring_rule,
+    confirm_template_transaction,
     create_recurring_rule,
     execute_recurring_occurrence,
+    get_monthly_financial_summary,
     pause_recurring_rule,
     process_due_recurring_rules,
     resume_recurring_rule,
 )
-from .tasks import process_due_recurring_rules_task
 
 User = get_user_model()
 
@@ -390,11 +391,131 @@ class RecurringRuleDomainAndEngineTests(APITestCase):
         rule.refresh_from_db()
         self.assertEqual(rule.status, RecurringRule.Status.CANCELLED)
 
-    def test_celery_task_runs(self):
-        result = process_due_recurring_rules_task.apply().get()
-        self.assertIn("processed", result)
-        self.assertIn("succeeded", result)
-        self.assertIn("failed", result)
+    def test_confirm_template_creates_transaction_only_when_confirmed(self):
+        salary_template = create_recurring_rule(
+            user=self.user,
+            wallet_currency=self.usd_wc,
+            category=self.salary_cat,
+            transaction_type="INCOME",
+            income_classification="FIXED",
+            amount=Decimal("2000.0000"),
+            description="Monthly salary template",
+            frequency="MONTHLY",
+            interval=1,
+            weekday=None,
+            day_of_month=1,
+            start_date=date(2026, 7, 1),
+            start_time=time(9, 0),
+            timezone_name="UTC",
+        )
+        # Creating a template does NOT create any transaction or change balance
+        self.assertEqual(Transaction.objects.filter(user=self.user).count(), 0)
+        self.assertEqual(calculate_currency_balance(self.usd_wc), Decimal("0.0000"))
+
+        # Confirming manually with an updated variable salary creates the transaction
+        tx = confirm_template_transaction(
+            rule=salary_template,
+            user=self.user,
+            amount=Decimal("2450.0000"),
+            description="July salary + bonus",
+            transaction_date=datetime(2026, 7, 5, 10, 0, tzinfo=timezone.utc),
+        )
+        self.assertEqual(tx.amount, Decimal("2450.0000"))
+        self.assertEqual(
+            calculate_currency_balance(self.usd_wc), Decimal("2450.0000")
+        )
+
+    def test_cancelled_template_cannot_be_confirmed(self):
+        rule = create_recurring_rule(
+            user=self.user,
+            wallet_currency=self.usd_wc,
+            category=self.rent_cat,
+            transaction_type="EXPENSE",
+            income_classification=None,
+            amount=Decimal("500.0000"),
+            description="Rent template",
+            frequency="MONTHLY",
+            interval=1,
+            weekday=None,
+            day_of_month=1,
+            start_date=date(2026, 7, 1),
+            start_time=time(9, 0),
+            timezone_name="UTC",
+        )
+        cancel_recurring_rule(rule)
+        with self.assertRaises(ValidationError):
+            confirm_template_transaction(rule=rule, user=self.user)
+
+    def test_monthly_financial_summary_plan_vs_actual_and_top_categories(self):
+        from apps.budgets.services import create_budget
+        from apps.savings.models import SavingsGoalEntry
+        from apps.savings.services import create_goal_entry, create_savings_goal
+        from apps.transactions.services import create_transaction
+
+        create_budget(
+            user=self.user,
+            wallet_currency_id=self.usd_wc.id,
+            category=self.rent_cat,
+            amount=Decimal("1000.0000"),
+            month="2026-08",
+        )
+        # Planned budget alone must NOT change wallet balance
+        self.assertEqual(calculate_currency_balance(self.usd_wc), Decimal("0.0000"))
+
+        create_transaction(
+            user=self.user,
+            wallet_currency_id=self.usd_wc.id,
+            category=self.salary_cat,
+            transaction_type="INCOME",
+            income_classification="FIXED",
+            amount=Decimal("3000.0000"),
+            transaction_date=datetime(2026, 8, 1, 9, 0, tzinfo=timezone.utc),
+        )
+        create_transaction(
+            user=self.user,
+            wallet_currency_id=self.usd_wc.id,
+            category=self.rent_cat,
+            transaction_type="EXPENSE",
+            amount=Decimal("700.0000"),
+            transaction_date=datetime(2026, 8, 3, 9, 0, tzinfo=timezone.utc),
+        )
+        goal = create_savings_goal(
+            user=self.user,
+            wallet_currency_id=self.usd_wc.id,
+            name="Emergency Fund",
+            target_amount=Decimal("5000.0000"),
+        )
+        create_goal_entry(
+            goal=goal,
+            user=self.user,
+            entry_type=SavingsGoalEntry.EntryType.CONTRIBUTION,
+            amount=Decimal("400.0000"),
+            entry_date=date(2026, 8, 10),
+        )
+
+        summary = get_monthly_financial_summary(
+            user=self.user, month="2026-08", currency="USD"
+        )
+        self.assertEqual(summary["monthly_salary"], Decimal("3000.0000"))
+        self.assertEqual(summary["planned_expenses"], Decimal("1000.0000"))
+        self.assertEqual(summary["actual_expenses"], Decimal("700.0000"))
+        self.assertEqual(summary["remaining_planned_allocation"], Decimal("300.0000"))
+        self.assertEqual(summary["savings_allocation"], Decimal("400.0000"))
+        self.assertEqual(summary["actual_wallet_balance"], Decimal("2300.0000"))
+        self.assertEqual(len(summary["top_spending_categories"]), 1)
+        self.assertEqual(
+            summary["top_spending_categories"][0]["percentage"], Decimal("100.00")
+        )
+
+        # Other user and other currency are completely isolated
+        other_summary = get_monthly_financial_summary(
+            user=self.other_user, month="2026-08", currency="USD"
+        )
+        self.assertEqual(other_summary["monthly_salary"], Decimal("0.0000"))
+        eur_summary = get_monthly_financial_summary(
+            user=self.user, month="2026-08", currency="EUR"
+        )
+        self.assertEqual(eur_summary["monthly_salary"], Decimal("0.0000"))
 
     def test_monthly_29_30_31_leap_and_non_leap_february(self):
         # Non-leap 2026: Jan 29 -> Feb 28 -> Mar 29
