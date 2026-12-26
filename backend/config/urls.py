@@ -38,6 +38,14 @@ def health_check(_request: Request) -> Response:
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/", include("apps.users.urls")),
+    path("api/v1/", include("apps.wallets.urls")),
+    path("api/v1/", include("apps.categories.urls")),
+    path("api/v1/", include("apps.transactions.urls")),
+    path("api/v1/", include("apps.analytics.urls")),
+    path("api/v1/", include("apps.budgets.urls")),
+    path("api/v1/", include("apps.savings.urls")),
+    path("api/v1/", include("apps.recurring.urls")),
+    path("api/v1/", include("apps.notifications.urls")),
     path("api/v1/health/", health_check, name="health-check"),
     path("api/v1/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(

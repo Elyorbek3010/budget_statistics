@@ -12,6 +12,7 @@ export interface UserProfile {
   preferred_language: SupportedLanguage;
   preferred_currency: SupportedCurrency;
   theme: ThemeMode;
+  is_email_verified?: boolean;
   date_joined: string;
 }
 
@@ -23,6 +24,16 @@ export interface AuthTokens {
 export interface AuthResponse {
   user: UserProfile;
   tokens: AuthTokens;
+}
+
+export interface RegisterResponse {
+  user: UserProfile;
+  email_verification_required: boolean;
+  detail: string;
+}
+
+export interface DetailResponse {
+  detail: string;
 }
 
 export interface LoginPayload {

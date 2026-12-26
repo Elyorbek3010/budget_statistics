@@ -1,0 +1,103 @@
+name: Backend CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+
+permissions:
+  contents: read
+
+jobs:
+  backend-test:
+    name: Backend Test & Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: salaryflow_ci
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ci_user -d salaryflow_ci"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.development
+      SECRET_KEY: ci-only-ephemeral-secret-key-not-for-production
+      DEBUG: "True"
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      DATABASE_URL: postgresql://ci_user:ci_password@localhost:5432/salaryflow_ci
+      DIRECT_DATABASE_URL: postgresql://ci_user:ci_password@localhost:5432/salaryflow_ci
+      DB_CONNECTION_MODE: direct
+      DB_SSL_REQUIRE: "False"
+      CELERY_BROKER_URL: redis://localhost:6379/0
+      CELERY_RESULT_BACKEND: redis://localhost:6379/1
+      CELERY_TASK_ALWAYS_EAGER: "True"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Django system check
+        run: python manage.py check
+
+      - name: Check for missing migrations
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Apply database migrations
+        run: python manage.py migrate --noinput
+
+      - name: Run backend test suite
+        run: python manage.py test -v 2
+
+      - name: Verify Redis service health
+        run: |
+          python -c "import os, redis; r = redis.from_url(os.environ['CELERY_BROKER_URL']); assert r.ping() is True; print('Redis ping OK')"
+
+      - name: Run real Redis and Celery worker integration check
+        env:
+          CELERY_TASK_ALWAYS_EAGER: "False"
+        run: |
+          celery -A config worker --loglevel=info --concurrency=1 --logfile=/tmp/celery-ci.log --pidfile=/tmp/celery-ci.pid --detach
+          trap 'if [ -f /tmp/celery-ci.pid ]; then kill $(cat /tmp/celery-ci.pid) || true; fi' EXIT
+          sleep 3
+          python scripts/verify_celery_redis.py
+          cat /tmp/celery-ci.log

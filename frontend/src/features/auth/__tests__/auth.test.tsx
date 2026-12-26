@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -11,7 +12,7 @@ import { GuestRoute, ProtectedRoute } from '../../../app/router/RouteGuards';
 import { AppLayout } from '../../../shared/components/AppLayout';
 import { LoginPage } from '../pages/LoginPage';
 import { RegisterPage } from '../pages/RegisterPage';
-import { HomePage } from '../../overview/pages/HomePage';
+import { OverviewPage } from '../../overview/pages/OverviewPage';
 import type { UserProfile } from '../types';
 
 const mockUser: UserProfile = {
@@ -26,21 +27,26 @@ const mockUser: UserProfile = {
 };
 
 function renderWithRouter(initialEntries: string[]) {
+  const qc = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   return render(
     <I18nextProvider i18n={i18n}>
-      <MemoryRouter initialEntries={initialEntries}>
-        <Routes>
-          <Route element={<AppLayout />}>
-            <Route element={<ProtectedRoute />}>
-              <Route path="/" element={<HomePage />} />
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={initialEntries}>
+          <Routes>
+            <Route element={<AppLayout />}>
+              <Route element={<ProtectedRoute />}>
+                <Route path="/" element={<OverviewPage />} />
+              </Route>
+              <Route element={<GuestRoute />}>
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+              </Route>
             </Route>
-            <Route element={<GuestRoute />}>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-            </Route>
-          </Route>
-        </Routes>
-      </MemoryRouter>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
     </I18nextProvider>
   );
 }
@@ -91,7 +97,9 @@ describe('Frontend Authentication Integration', () => {
     expect(usePreferencesStore.getState().language).toBe('uz');
     expect(usePreferencesStore.getState().currency).toBe('USD');
     expect(usePreferencesStore.getState().theme).toBe('dark');
-    expect(await screen.findByText(/ali@example.com/i)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1 })
+    ).toBeInTheDocument();
   });
 
   it('displays server error on login failure', async () => {
@@ -157,16 +165,16 @@ describe('Frontend Authentication Integration', () => {
     await user.click(screen.getByRole('button', { name: /create account/i }));
 
     await waitFor(() => {
-      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+      expect(postSpy).toHaveBeenCalledWith(
+        '/auth/register/',
+        expect.objectContaining({
+          email: 'ali@example.com',
+          first_name: 'Ali',
+          last_name: 'Valiyev',
+        })
+      );
     });
-    expect(postSpy).toHaveBeenCalledWith(
-      '/auth/register/',
-      expect.objectContaining({
-        email: 'ali@example.com',
-        first_name: 'Ali',
-        last_name: 'Valiyev',
-      })
-    );
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
   });
 
   it('logs out, clears auth state, and redirects to login', async () => {
@@ -184,7 +192,9 @@ describe('Frontend Authentication Integration', () => {
     const user = userEvent.setup();
     renderWithRouter(['/']);
 
-    await user.click(screen.getByRole('button', { name: /sign out/i }));
+    await user.click(
+      screen.getAllByRole('button', { name: /sign out/i })[0]
+    );
 
     await waitFor(() => {
       expect(useAuthStore.getState().isAuthenticated).toBe(false);
@@ -211,7 +221,9 @@ describe('Frontend Authentication Integration', () => {
       isInitialized: true,
     });
     renderWithRouter(['/login']);
-    expect(await screen.findByText(/ali@example.com/i)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /financial overview/i })
+    ).toBeInTheDocument();
   });
 
   it('initializes session using refresh cookie and fetches current user', async () => {
