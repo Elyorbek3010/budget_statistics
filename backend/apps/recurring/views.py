@@ -13,14 +13,18 @@ from .serializers import (
     RecurringRuleCreateSerializer,
     RecurringRuleSerializer,
     RecurringRuleUpdateSerializer,
+    TemplateConfirmSerializer,
 )
 from .services import (
     cancel_recurring_rule,
+    confirm_template_transaction,
     create_recurring_rule,
+    get_monthly_financial_summary,
     pause_recurring_rule,
     resume_recurring_rule,
     update_recurring_rule,
 )
+from apps.transactions.serializers import TransactionSerializer
 
 
 class RecurringRuleListCreateView(generics.ListCreateAPIView):
@@ -207,3 +211,58 @@ class RecurringExecutionListView(generics.ListAPIView):
     )
     def get(self, request, *args, **kwargs):
         return super().get(request, *args, **kwargs)
+
+
+class RecurringRuleConfirmView(APIView):
+    """Manually confirm a saved income/expense template to record a real Transaction."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        summary="Confirm saved template as an actual transaction",
+        request=TemplateConfirmSerializer,
+        responses={201: TransactionSerializer},
+    )
+    def post(self, request, rule_id):
+        rule = get_object_or_404(
+            RecurringRule.objects.select_related("wallet_currency", "category"),
+            id=rule_id,
+            user=request.user,
+        )
+        serializer = TemplateConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        tx = confirm_template_transaction(
+            rule=rule,
+            user=request.user,
+            **serializer.validated_data,
+        )
+        return Response(TransactionSerializer(tx).data, status=status.HTTP_201_CREATED)
+
+
+class MonthlyFinancialSummaryView(APIView):
+    """Return monthly salary, planned vs actual expenses, savings, and top categories."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        summary="Get monthly plan vs actual financial summary",
+        parameters=[
+            OpenApiParameter(name="month", type=str, required=False),
+            OpenApiParameter(name="currency", type=str, required=False),
+        ],
+    )
+    def get(self, request):
+        from django.utils import timezone
+
+        month = request.query_params.get(
+            "month", timezone.now().strftime("%Y-%m")
+        )
+        currency = request.query_params.get(
+            "currency", getattr(request.user, "preferred_currency", "UZS")
+        )
+        summary = get_monthly_financial_summary(
+            user=request.user,
+            month=month,
+            currency=currency,
+        )
+        return Response(summary, status=status.HTTP_200_OK)

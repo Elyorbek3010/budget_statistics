@@ -85,3 +85,31 @@ export interface UpdateRecurringRulePayload {
   timezone_name?: string;
   end_date?: string | null;
 }
+
+export interface ConfirmTemplatePayload {
+  amount?: string;
+  description?: string;
+  transaction_date?: string;
+}
+
+export interface TopSpendingCategory {
+  category_id: string;
+  category_name: string;
+  category_system_key: string | null;
+  category_icon: string;
+  category_color: string;
+  total_amount: string;
+  percentage: string;
+}
+
+export interface MonthlyFinancialSummary {
+  month: string;
+  currency: SupportedCurrency;
+  monthly_salary: string;
+  planned_expenses: string;
+  actual_expenses: string;
+  remaining_planned_allocation: string;
+  savings_allocation: string;
+  actual_wallet_balance: string;
+  top_spending_categories: TopSpendingCategory[];
+}

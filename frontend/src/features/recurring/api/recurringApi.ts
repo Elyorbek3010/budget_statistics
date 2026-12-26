@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../../shared/api/client';
 import type {
+  ConfirmTemplatePayload,
   CreateRecurringRulePayload,
+  MonthlyFinancialSummary,
   RecurringExecution,
   RecurringFilters,
   RecurringRule,
@@ -166,5 +168,56 @@ export function useCancelRecurringRuleMutation() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: recurringKeys.all });
     },
+  });
+}
+
+export async function confirmTemplateApi(
+  ruleId: string,
+  payload: ConfirmTemplatePayload
+) {
+  const { data } = await apiClient.post(
+    `/recurring/${ruleId}/confirm/`,
+    payload
+  );
+  return data;
+}
+
+export async function getMonthlySummaryApi(
+  month: string,
+  currency: string
+): Promise<MonthlyFinancialSummary> {
+  const { data } = await apiClient.get<MonthlyFinancialSummary>(
+    '/recurring/monthly-summary/',
+    { params: { month, currency } }
+  );
+  return data;
+}
+
+export function useConfirmTemplateMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      ruleId,
+      payload,
+    }: {
+      ruleId: string;
+      payload: ConfirmTemplatePayload;
+    }) => confirmTemplateApi(ruleId, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: recurringKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      void queryClient.invalidateQueries({ queryKey: ['wallet'] });
+      void queryClient.invalidateQueries({ queryKey: ['budgets'] });
+      void queryClient.invalidateQueries({ queryKey: ['analytics'] });
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+export function useMonthlySummaryQuery(month: string, currency: string) {
+  return useQuery({
+    queryKey: [...recurringKeys.all, 'monthly-summary', month, currency] as const,
+    queryFn: () => getMonthlySummaryApi(month, currency),
+    enabled: Boolean(month && currency),
   });
 }

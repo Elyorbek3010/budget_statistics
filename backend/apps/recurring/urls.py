@@ -3,8 +3,10 @@
 from django.urls import path
 
 from .views import (
+    MonthlyFinancialSummaryView,
     RecurringExecutionListView,
     RecurringRuleCancelView,
+    RecurringRuleConfirmView,
     RecurringRuleDetailView,
     RecurringRuleListCreateView,
     RecurringRulePauseView,
@@ -15,6 +17,11 @@ app_name = "recurring"
 
 urlpatterns = [
     path(
+        "recurring/monthly-summary/",
+        MonthlyFinancialSummaryView.as_view(),
+        name="monthly-financial-summary",
+    ),
+    path(
         "recurring/",
         RecurringRuleListCreateView.as_view(),
         name="recurring-list-create",
@@ -23,6 +30,11 @@ urlpatterns = [
         "recurring/<uuid:rule_id>/",
         RecurringRuleDetailView.as_view(),
         name="recurring-detail",
+    ),
+    path(
+        "recurring/<uuid:rule_id>/confirm/",
+        RecurringRuleConfirmView.as_view(),
+        name="recurring-confirm",
     ),
     path(
         "recurring/<uuid:rule_id>/pause/",

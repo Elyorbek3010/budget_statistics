@@ -139,3 +139,15 @@ class RecurringExecutionSerializer(serializers.ModelSerializer):
             "created_at",
         )
         read_only_fields = fields
+
+
+class TemplateConfirmSerializer(serializers.Serializer):
+    """Write serializer for manually confirming a saved template as a transaction."""
+
+    amount = serializers.DecimalField(
+        max_digits=20, decimal_places=4, required=False
+    )
+    description = serializers.CharField(
+        max_length=500, required=False, allow_blank=True
+    )
+    transaction_date = serializers.DateTimeField(required=False)

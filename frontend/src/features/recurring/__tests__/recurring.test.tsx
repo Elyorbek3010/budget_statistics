@@ -120,11 +120,34 @@ describe('RecurringPage', () => {
     });
   });
 
-  it('renders scheduled rules and loads execution history', async () => {
+const mockSummary = {
+  month: '2026-12',
+  currency: 'USD',
+  monthly_salary: '3000.0000',
+  planned_expenses: '1000.0000',
+  actual_expenses: '500.0000',
+  remaining_planned_allocation: '500.0000',
+  savings_allocation: '400.0000',
+  actual_wallet_balance: '2500.0000',
+  top_spending_categories: [
+    {
+      category_id: 'cat-rent',
+      category_name: 'Housing and rent',
+      category_system_key: 'expense_housing_rent',
+      category_icon: 'home',
+      category_color: '#ef4444',
+      total_amount: '500.0000',
+      percentage: '100.00',
+    },
+  ],
+};
+
+  it('renders monthly plan summary, saved templates, and loads execution history', async () => {
     vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
       if (url === '/wallet/') return { data: mockWallet };
       if (url === '/categories/') return { data: mockCategories };
       if (url === '/recurring/') return { data: [mockRule] };
+      if (url === '/recurring/monthly-summary/') return { data: mockSummary };
       if (url === '/recurring/rule-1/executions/') {
         return {
           data: [
@@ -148,6 +171,8 @@ describe('RecurringPage', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Apartment rent/i)).toBeInTheDocument();
+      expect(screen.getByText(/Monthly Plan vs Actual/i)).toBeInTheDocument();
+      expect(screen.getByText(/Highest-Spending Categories/i)).toBeInTheDocument();
     });
 
     const user = userEvent.setup();
@@ -158,11 +183,12 @@ describe('RecurringPage', () => {
     });
   });
 
-  it('creates a new recurring rule and pauses an active rule', async () => {
+  it('creates a new template, manually confirms it, and pauses it', async () => {
     vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
       if (url === '/wallet/') return { data: mockWallet };
       if (url === '/categories/') return { data: mockCategories };
       if (url === '/recurring/') return { data: [mockRule] };
+      if (url === '/recurring/monthly-summary/') return { data: mockSummary };
       return { data: [] };
     });
 
@@ -170,6 +196,7 @@ describe('RecurringPage', () => {
       .spyOn(apiClient, 'post')
       .mockImplementation(async (url) => {
         if (url === '/recurring/') return { data: mockRule };
+        if (url === '/recurring/rule-1/confirm/') return { data: { id: 'tx-1' } };
         if (url === '/recurring/rule-1/pause/') {
           return { data: { ...mockRule, status: 'PAUSED' } };
         }
@@ -192,6 +219,21 @@ describe('RecurringPage', () => {
         expect.objectContaining({
           amount: '500',
           transaction_type: 'EXPENSE',
+        })
+      );
+    });
+
+    await user.click(screen.getByRole('button', { name: /Use & Confirm/i }));
+    const confirmButtons = screen.getAllByRole('button', {
+      name: /Use & Confirm/i,
+    });
+    await user.click(confirmButtons[0]);
+
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalledWith(
+        '/recurring/rule-1/confirm/',
+        expect.objectContaining({
+          amount: '500.0000',
         })
       );
     });
